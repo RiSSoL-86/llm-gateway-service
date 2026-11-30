@@ -129,6 +129,15 @@ class ServersStack(cdk.Stack):
                 resources=["*"],
             )
         )
+        deploy_role.add_to_policy(
+            iam.PolicyStatement(
+                actions=["sts:AssumeRole"],
+                resources=[
+                    f"arn:aws:iam::{self.account}:role/cdk-hnb659fds-*"
+                    f"-{self.account}-{self.region}"
+                ],
+            )
+        )
 
         ssm.StringParameter(
             scope=self,
