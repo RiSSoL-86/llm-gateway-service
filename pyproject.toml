@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "aws-cdk-core>=1.204.0",
+    "boto3==1.44.15",
     "django==6.1.1",
     "django-environ>=0.12.0",
     "django-modern-rest[msgspec,openapi,pydantic]==0.15.0",
@@ -21,6 +22,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "boto3-stubs[s3]>=1.44.0",
     "django-stubs[compatible-mypy]>=6.0.7",
     "fakeredis>=2.41.0",
     "mypy>=2.3.0",

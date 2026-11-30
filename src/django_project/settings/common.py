@@ -14,6 +14,7 @@ SECRET_KEY = env("SECRET_KEY")
 if SECRET_KEY.startswith("dev-only") and ENVIRONMENT != ENVIRONMENT_LOCAL:
     raise ValueError("Set a random SECRET_KEY outside the local environment")
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS")
+AWS_REGION = env("AWS_REGION", default="us-east-1")
 CSRF_TRUSTED_ORIGINS = [
     origin for origin in env.list("CSRF_TRUSTED_ORIGINS", default=[]) if origin
 ]

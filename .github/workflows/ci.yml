@@ -2,8 +2,6 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches-ignore: [main]
   workflow_call:
 
 jobs:
@@ -22,3 +20,19 @@ jobs:
       - run: uv run mypy src
       - run: uv run python src/manage.py makemigrations --check --dry-run
       - run: uv run pytest
+
+  aws-lint-and-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: aws
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.17"
+          enable-cache: true
+      - run: uv sync --locked --all-packages
+      - run: make lint
+      - run: make test

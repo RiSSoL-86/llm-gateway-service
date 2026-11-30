@@ -1,0 +1,15 @@
+[project]
+name = "lgs-scripts"
+version = "0.1.0"
+description = "Local scripts that drive the LLM gateway service Lambdas in AWS"
+requires-python = ">=3.14"
+dependencies = [
+    "common-layer",
+    "click>=8.5.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+common-layer = { workspace = true }

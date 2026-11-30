@@ -43,6 +43,10 @@ jobs:
           role-session-name: llm-gateway-service-github
           aws-region: ${{ secrets.AWS_REGION }}
 
+      - name: Build the Lambda layers
+        working-directory: aws/layers
+        run: make build.common
+
       - name: Deploy CDK
         working-directory: aws/cdk
         run: cdk deploy --all --require-approval never
