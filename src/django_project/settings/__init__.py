@@ -29,6 +29,7 @@ if ENVIRONMENT not in SUPPORTED_ENVIRONMENTS:
     raise ValueError(f"Unsupported environment: ENVIRONMENT={ENVIRONMENT}")
 
 # Values exported by split settings modules and imported by later fragments.
+AWS_REGION: str
 DEBUG: bool
 MIDDLEWARE: list[str]
 PROJECT_NAME: str

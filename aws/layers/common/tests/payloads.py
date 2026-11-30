@@ -1,0 +1,8 @@
+REGION = "test-region-1"
+BUCKET = "test-load-generator-keys"
+KEY = "keys.txt"
+FUNCTION_NAME = "test-load-generator"
+SECRET_KEYS = b"sk-test-secret-1\nsk-test-secret-2\n"
+INSTANCE_ID = "i-0123456789abcdef0"
+COMMAND_ID = "11111111-2222-3333-4444-555555555555"
+PARAMETER = "/test/servers/1/instance-id"

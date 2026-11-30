@@ -9,6 +9,9 @@ from aws_cdk import aws_ssm as ssm
 from constructs import Construct
 
 from stacks.config import Config
+from stacks.constructs.load_generator.keys_bucket import (
+    LoadGeneratorKeysBucketConstruct,
+)
 
 
 class ServersStack(cdk.Stack):
@@ -189,6 +192,13 @@ class ServersStack(cdk.Stack):
             ),
         )
 
+        # Load test users: the server writes their keys file
+        keys = LoadGeneratorKeysBucketConstruct(
+            scope=self,
+            construct_id="KeysBucket",
+            config=config,
+        )
+
         user_data = ec2.UserData.for_linux()
         user_data.add_commands(self.SETUP_COMMANDS)
 
@@ -260,6 +270,15 @@ class ServersStack(cdk.Stack):
                             resource="identity",
                             resource_name="*",
                         )
+                    ],
+                )
+            )
+            server_instance.role.add_to_principal_policy(
+                iam.PolicyStatement(
+                    actions=["s3:PutObject", "s3:DeleteObject"],
+                    resources=[
+                        f"arn:aws:s3:::{keys.name}"
+                        f"/{config.load_generator_keys_object}"
                     ],
                 )
             )

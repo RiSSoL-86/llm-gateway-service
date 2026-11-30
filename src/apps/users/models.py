@@ -17,6 +17,7 @@ class User(AbstractUser):
     email = models.EmailField(_("email"), unique=True)
     first_name = models.CharField(_("first name"), max_length=80, blank=True)
     last_name = models.CharField(_("last name"), max_length=80, blank=True)
+    is_load_test = models.BooleanField(_("load test user"), default=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: ClassVar[list[str]] = []

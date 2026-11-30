@@ -18,7 +18,8 @@ class UserAdmin(DjangoUserAdmin):  # type: ignore[type-arg]
 
     list_display = ("id", "email", "is_active", "is_staff", "date_joined")
     list_display_links = list_display
-    list_filter = ("is_active", "is_staff")
+    list_filter = ("is_active", "is_staff", "is_load_test")
+    readonly_fields = ("is_load_test",)
     actions = ("block", "unblock")
     ordering = ("email",)
     filter_horizontal = ()
@@ -30,7 +31,14 @@ class UserAdmin(DjangoUserAdmin):  # type: ignore[type-arg]
         ),
         (
             _("Permissions"),
-            {"fields": ("is_active", "is_staff", "is_superuser")},
+            {
+                "fields": (
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "is_load_test",
+                )
+            },
         ),
         (_("Important dates"), {"fields": ("last_login", "date_joined")}),
     )

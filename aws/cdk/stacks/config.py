@@ -15,11 +15,10 @@ class Config:
     github_owner_id: int = 110422516
     github_repository: str = "llm-gateway-service"
     server_region: str = "us-east-1"
-    # Amazon Linux 2023 arm64: pinned, a new image must not replace servers
     server_image: str = "ami-09609e4587bf4f83e"
     servers: tuple[int, ...] = (1,)
-    # Graviton t4g, bigger for the load; resizing keeps the disk and address
     server_size: ec2.InstanceSize = ec2.InstanceSize.MICRO
+    load_generator_keys_object: str = "keys.txt"
 
     @property
     def deploy_subjects(self) -> list[str]:
@@ -35,6 +34,22 @@ class Config:
     @property
     def servers_prefix(self) -> str:
         return f"/{self.resource_prefix}/servers"
+
+    @property
+    def layers_prefix(self) -> str:
+        return f"/{self.resource_prefix}/layers"
+
+    @property
+    def load_generator_prefix(self) -> str:
+        return f"/{self.resource_prefix}/load-generator"
+
+    @property
+    def lambdas_logs_prefix(self) -> str:
+        return f"/{self.resource_prefix}/lambdas"
+
+    @property
+    def load_generator_namespace(self) -> str:
+        return f"{self.metrics_namespace}/LoadGenerator"
 
     @property
     def log_group_name(self) -> str:

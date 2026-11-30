@@ -3,29 +3,62 @@ name = "llm-gateway-service-aws"
 version = "0.1.0"
 description = "AWS infrastructure of the LLM gateway service"
 requires-python = ">=3.14"
-dependencies = []
+dependencies = [
+    "common-layer",
+    "boto3-stubs[lambda,s3,ssm]>=1.40.0",
+]
 
 [tool.uv.workspace]
-members = ["cdk"]
+members = [
+    "cdk",
+    "layers/common",
+    "scripts",
+]
+
+[tool.uv.sources]
+common-layer = { workspace = true }
 
 [dependency-groups]
 dev = [
     "mypy>=1.19.0",
     "ruff>=0.14.0",
+    "pytest>=8.3.5",
+    "pytest-cov>=7.0.0",
 ]
+
+[tool.coverage.run]
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError"]
 
 [tool.ruff]
 line-length = 79
 target-version = "py314"
-extend-exclude = ["cdk.out"]
+extend-exclude = ["cdk.out", "build"]
+src = [
+    "cdk",
+    "layers/common",
+    "layers/common/python",
+    "services/load_generator",
+    "scripts/load_generator",
+    "scripts/load_users",
+]
 
 [tool.ruff.lint]
 select = ["E", "W", "F", "I", "B", "C4", "UP"]
 
-[tool.ruff.lint.isort]
-known-first-party = ["stacks"]
-
 [tool.mypy]
 python_version = "3.14"
 strict = true
-explicit_package_bases = true
+plugins = ["pydantic.mypy"]
+mypy_path = [
+    "cdk",
+    "layers/common/python",
+]
+exclude = ["^cdk/cdk\\.out/", "/build/"]
+enable_error_code = ["explicit-override"]
+
+[tool.pytest.ini_options]
+addopts = "--import-mode=prepend"
