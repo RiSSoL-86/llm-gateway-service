@@ -1,0 +1,8 @@
+KEY_PREFIX = "sk-gw-"
+KEY_BYTES = 32
+SHOWN_PREFIX_LENGTH = 10
+
+CACHE_KEY = "gw:key:{key_hash}"
+USER_TTL = 300
+MISS_TTL = 30
+MISS_MARK = "-"

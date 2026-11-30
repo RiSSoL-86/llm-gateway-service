@@ -1,0 +1,12 @@
+CODE_KEY = "gw:code:{email}"
+SENT_KEY = "gw:code-sent:{email}"
+FAILS_KEY = "gw:code-fails:{email}"
+IP_KEY = "gw:code-ip:{ip}"
+CODE_DIGITS = 6
+CODE_TTL = 600
+RESEND_AFTER = 60
+MAX_ATTEMPTS = 5
+MAX_FAILS = 20
+FAILS_TTL = 3600
+MAX_CODES_PER_IP = 10
+IP_WINDOW = 3600

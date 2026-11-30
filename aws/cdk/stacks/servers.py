@@ -242,6 +242,18 @@ class ServersStack(cdk.Stack):
                 key=backup_tag.key, value=backup_tag.value
             )
             server_instance.role.add_managed_policy(logs_write_policy)
+            server_instance.role.add_to_principal_policy(
+                iam.PolicyStatement(
+                    actions=["ses:SendEmail", "ses:SendRawEmail"],
+                    resources=[
+                        self.format_arn(
+                            service="ses",
+                            resource="identity",
+                            resource_name="*",
+                        )
+                    ],
+                )
+            )
             deploy_role.add_to_policy(
                 iam.PolicyStatement(
                     actions=["ssm:SendCommand"],

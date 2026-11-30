@@ -37,7 +37,7 @@ class ModelsController(GatewayController):
     async def get(self) -> HttpResponseBase:
         """Take the model list request and give it to its service."""
         return await ModelsService().execute(
-            client=self.client,
+            user_id=self.user_id,
             query=self.query,
             headers=self.request.headers,
         )
@@ -60,7 +60,7 @@ class ModelsCountController(GatewayController):
     async def get(self) -> HttpResponseBase:
         """Take the model count request and give it to its service."""
         return await ModelsCountService().execute(
-            client=self.client,
+            user_id=self.user_id,
             query=self.query,
             headers=self.request.headers,
         )
@@ -84,7 +84,7 @@ class ModelEndpointsController(GatewayController):
     async def get(self, parsed_path: Path[ModelPath]) -> HttpResponseBase:
         """Take the model providers request and give it to its service."""
         return await ModelEndpointsService().execute(
-            client=self.client,
+            user_id=self.user_id,
             author=parsed_path.author,
             slug=parsed_path.slug,
             query=self.query,

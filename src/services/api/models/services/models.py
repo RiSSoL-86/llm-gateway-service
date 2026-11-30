@@ -22,13 +22,13 @@ class ModelsService(BaseService):
     @override
     async def execute(
         self,
-        client: str,
+        user_id: str,
         query: str,
         headers: Mapping[str, str],
     ) -> HttpResponse | StreamingHttpResponse:
         """Ask OpenRouter for its models with the client's filters."""
         metrics = ProxyMetrics(
-            client=client,
+            user_id=user_id,
             endpoint=MODELS_PATH,
             model=None,
             stream=False,

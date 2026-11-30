@@ -1,6 +1,5 @@
 from django_project.settings import env
 
-# Only the admin uses the database, the proxy never touches it.
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",

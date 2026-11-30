@@ -9,4 +9,5 @@ INSTALLED_APPS = [
     "dmr",
     # project apps
     "apps.users.apps.UsersConfig",
+    "apps.api_keys.apps.ApiKeysConfig",
 ]

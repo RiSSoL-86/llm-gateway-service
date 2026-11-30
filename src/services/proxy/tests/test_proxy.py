@@ -31,7 +31,7 @@ async def test_unsent_stream_frees_upstream(upstream, caplog) -> None:
     )
     caplog.set_level(level=logging.INFO)
     metrics = ProxyMetrics(
-        client="tester",
+        user_id="tester",
         endpoint="chat/completions",
         model="m",
         stream=True,
@@ -72,7 +72,7 @@ async def test_reports_client_gone_before_answer(upstream, caplog) -> None:
     )
     caplog.set_level(level=logging.INFO)
     metrics = ProxyMetrics(
-        client="tester",
+        user_id="tester",
         endpoint="chat/completions",
         model="m",
         stream=False,

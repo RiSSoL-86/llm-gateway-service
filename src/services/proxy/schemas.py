@@ -11,7 +11,7 @@ from services.proxy.enums import Outcome
 class ProxyMetrics(BaseModel):
     """Keep timings and tokens of one proxied request, times from `started`."""
 
-    client: str
+    user_id: str
     # OpenRouter path, the same as ours after `/api/v1/`
     endpoint: str
     model: str | None

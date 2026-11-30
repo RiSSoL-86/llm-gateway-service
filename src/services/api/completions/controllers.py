@@ -37,7 +37,7 @@ class CompletionsController(GatewayController):
     ) -> HttpResponseBase:
         """Take the text completion request and give it to its service."""
         return await CompletionService().execute(
-            client=self.client,
+            user_id=self.user_id,
             query=self.query,
             body=self.request.body,
             headers=self.request.headers,

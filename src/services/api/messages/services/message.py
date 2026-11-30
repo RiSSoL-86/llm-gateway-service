@@ -23,7 +23,7 @@ class MessageService(BaseService):
     @override
     async def execute(
         self,
-        client: str,
+        user_id: str,
         query: str,
         body: bytes,
         headers: Mapping[str, str],
@@ -31,7 +31,7 @@ class MessageService(BaseService):
         """Send the Messages request to OpenRouter as is."""
         request = RequestReader.read(body=body)
         metrics = ProxyMetrics(
-            client=client,
+            user_id=user_id,
             endpoint=MESSAGES_PATH,
             model=request.model,
             stream=request.stream,

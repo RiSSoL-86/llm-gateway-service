@@ -23,7 +23,7 @@ class ChatCompletionService(BaseService):
     @override
     async def execute(
         self,
-        client: str,
+        user_id: str,
         query: str,
         body: bytes,
         headers: Mapping[str, str],
@@ -31,7 +31,7 @@ class ChatCompletionService(BaseService):
         """Send the chat completion to OpenRouter as is."""
         request = RequestReader.read(body=body)
         metrics = ProxyMetrics(
-            client=client,
+            user_id=user_id,
             endpoint=CHAT_COMPLETIONS_PATH,
             model=request.model,
             stream=request.stream,
