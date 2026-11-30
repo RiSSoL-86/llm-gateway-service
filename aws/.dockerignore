@@ -1,0 +1,12 @@
+.venv
+.ruff_cache
+.mypy_cache
+.pytest_cache
+.coverage
+**/__pycache__
+**/*.pyc
+**/.env
+**/tests
+**/node_modules
+cdk/cdk.out
+layers/common/build

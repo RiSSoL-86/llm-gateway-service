@@ -8,8 +8,12 @@ from constructs import Construct
 
 from stacks.config import Config
 
-PROXIED_REQUEST: Final = logs.FilterPattern.string_value(
-    json_field="$.event", comparison="=", value="proxy"
+# Load test requests go to the mock: their own report, not these metrics
+PROXIED_REQUEST: Final = logs.FilterPattern.all(
+    logs.FilterPattern.string_value(
+        json_field="$.event", comparison="=", value="proxy"
+    ),
+    logs.FilterPattern.boolean_value(json_field="$.load_test", value=False),
 )
 # OpenRouter path of the request: `chat/completions`, `models`...
 ENDPOINT: Final = {"Endpoint": "$.endpoint"}
@@ -25,7 +29,7 @@ REQUEST_METRICS: Final = (
 )
 
 SUMMARY_QUERY: Final = """\
-filter event = "proxy"
+filter event = "proxy" and not (load_test = 1 or load_test = "true")
 | stats count() as requests,
     avg(ttft_ms) as avg_ttft_ms, pct(ttft_ms, 95) as p95_ttft_ms,
     avg(total_ms) as avg_total_ms,

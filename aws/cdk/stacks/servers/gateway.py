@@ -1,6 +1,3 @@
-import textwrap
-from typing import Final
-
 import aws_cdk as cdk
 from aws_cdk import aws_dlm as dlm
 from aws_cdk import aws_ec2 as ec2
@@ -12,29 +9,11 @@ from stacks.config import Config
 from stacks.constructs.load_generator.keys_bucket import (
     LoadGeneratorKeysBucketConstruct,
 )
+from stacks.servers.setup import SERVER_SETUP_COMMANDS
 
 
 class ServersStack(cdk.Stack):
     """EC2 per gateway server: Docker, HTTPS by Caddy, own IP."""
-
-    # First boot: Docker with compose and buildx, git, 2 GB swap for builds.
-    SETUP_COMMANDS: Final = textwrap.dedent("""\
-        dnf install -y docker git
-        systemctl enable --now docker
-
-        plugins=/usr/local/lib/docker/cli-plugins
-        mkdir -p "$plugins"
-        curl -fsSL -o "$plugins/docker-compose" \\
-            https://github.com/docker/compose/releases/download/v2.36.0/docker-compose-linux-aarch64
-        curl -fsSL -o "$plugins/docker-buildx" \\
-            https://github.com/docker/buildx/releases/download/v0.23.0/buildx-v0.23.0.linux-arm64
-        chmod +x "$plugins/docker-compose" "$plugins/docker-buildx"
-
-        dd if=/dev/zero of=/swapfile bs=1M count=2048
-        chmod 600 /swapfile
-        mkswap /swapfile
-        swapon /swapfile
-        echo '/swapfile swap swap defaults 0 0' >> /etc/fstab""")
 
     def __init__(
         self,
@@ -50,7 +29,7 @@ class ServersStack(cdk.Stack):
         )
 
         # Own VPC, public subnets: out via Internet Gateway, no NAT to pay for
-        vpc = ec2.Vpc(
+        self.vpc = vpc = ec2.Vpc(
             scope=self,
             id="LlmGatewayService-vpc",
             max_azs=2,
@@ -80,7 +59,7 @@ class ServersStack(cdk.Stack):
                 ":oidc-provider/token.actions.githubusercontent.com"
             ),
         )
-        deploy_role = iam.Role(
+        self.deploy_role = deploy_role = iam.Role(
             scope=self,
             id="LlmGatewayService-servers-deploy-role",
             role_name=f"{config.resource_prefix}-servers-deploy",
@@ -200,7 +179,7 @@ class ServersStack(cdk.Stack):
         )
 
         user_data = ec2.UserData.for_linux()
-        user_data.add_commands(self.SETUP_COMMANDS)
+        user_data.add_commands(SERVER_SETUP_COMMANDS)
 
         for number in config.servers:
             server = f"gateway-{number}"

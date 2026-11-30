@@ -39,7 +39,7 @@ class ChatCompletionsController(GatewayController):
     ) -> HttpResponseBase:
         """Take the chat completion request and give it to its service."""
         return await ChatCompletionService().execute(
-            user_id=self.user_id,
+            key_user=self.key_user,
             query=self.query,
             body=self.request.body,
             headers=self.request.headers,

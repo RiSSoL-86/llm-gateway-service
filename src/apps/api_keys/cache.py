@@ -1,33 +1,38 @@
 import logging
-from typing import final
+from typing import TYPE_CHECKING, final
 
 from redis.exceptions import RedisError
 
 from apps.api_keys.constants import CACHE_KEY, MISS_MARK, MISS_TTL, USER_TTL
 from apps.common.redis import RedisClient
 
+if TYPE_CHECKING:
+    from apps.api_keys.schemas import KeyUser
+
 logger = logging.getLogger(name=__name__)
 
 
 @final
 class KeyCache:
-    """Keep key hash to user id in Redis: requests skip the database."""
+    """Keep key hash to key user in Redis: requests skip the database."""
 
     @staticmethod
     async def get(key_hash: str) -> str | None:
-        """Return the cached user id, `MISS_MARK` or None if not cached."""
+        """Return the cached key user JSON, `MISS_MARK` or None."""
         value = await RedisClient.get().get(
             name=CACHE_KEY.format(key_hash=key_hash)
         )
         return None if value is None else str(value)
 
     @staticmethod
-    async def remember(key_hash: str, user_id: str | None) -> None:
-        """Cache the user id of the key, or that the key is unknown."""
+    async def remember(key_hash: str, key_user: KeyUser | None) -> None:
+        """Cache the user of the key, or that the key is unknown."""
         await RedisClient.get().set(
             name=CACHE_KEY.format(key_hash=key_hash),
-            value=user_id or MISS_MARK,
-            ex=USER_TTL if user_id else MISS_TTL,
+            value=(
+                MISS_MARK if key_user is None else key_user.model_dump_json()
+            ),
+            ex=MISS_TTL if key_user is None else USER_TTL,
         )
 
     @staticmethod

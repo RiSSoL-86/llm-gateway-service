@@ -7,6 +7,8 @@ from http import HTTPMethod
 import httpx
 import pytest
 
+from services.open_router.constants import MOCK_KEY
+from services.open_router.tests.mock import MOCK_URL
 from services.proxy.schemas import ProxyMetrics
 from services.proxy.services.proxy import ProxyService
 from services.proxy.tests.helpers import metrics_line
@@ -97,3 +99,57 @@ async def test_reports_client_gone_before_answer(upstream, caplog) -> None:
         await task
 
     assert metrics_line(caplog=caplog)["outcome"] == "client_disconnected"
+
+
+def load_test_metrics() -> ProxyMetrics:
+    return ProxyMetrics(
+        user_id="load-tester",
+        load_test=True,
+        endpoint="chat/completions",
+        model="m",
+        stream=False,
+        request_bytes=2,
+    )
+
+
+async def test_load_test_user_goes_to_mock(upstream, caplog) -> None:
+    upstream.install(
+        handler=lambda _: httpx.Response(status_code=200, json={"id": "x"})
+    )
+    caplog.set_level(level=logging.INFO)
+
+    response = await ProxyService().execute(
+        method=HTTPMethod.POST,
+        path="chat/completions",
+        query="",
+        body=b"{}",
+        headers={"Authorization": "Bearer sk-gw-client"},
+        metrics=load_test_metrics(),
+    )
+
+    assert response.status_code == 200
+    [sent] = upstream
+    assert str(sent.url) == f"{MOCK_URL}/chat/completions"
+    assert sent.headers["Authorization"] == f"Bearer {MOCK_KEY}"
+    assert metrics_line(caplog=caplog)["load_test"] is True
+
+
+async def test_load_test_without_mock_never_reaches_open_router(
+    upstream, settings, caplog
+) -> None:
+    settings.MOCK_OPEN_ROUTER_BASE_URL = ""
+    upstream.install(handler=lambda _: httpx.Response(status_code=200))
+    caplog.set_level(level=logging.INFO)
+
+    response = await ProxyService().execute(
+        method=HTTPMethod.POST,
+        path="chat/completions",
+        query="",
+        body=b"{}",
+        headers={},
+        metrics=load_test_metrics(),
+    )
+
+    assert response.status_code == 503
+    assert list(upstream) == []
+    assert metrics_line(caplog=caplog)["outcome"] == "upstream_unavailable"

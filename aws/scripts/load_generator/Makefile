@@ -10,5 +10,7 @@ stream ?= false
 # Load test commands
 start:
 	uv run python cli.py start --workers $(workers) --concurrency $(concurrency) --duration $(duration) --stream $(stream)
+report:
+	uv run python cli.py report $(run)
 logs:
 	aws logs tail /llm-gateway-service/lambdas/load-generator --since 15m --follow

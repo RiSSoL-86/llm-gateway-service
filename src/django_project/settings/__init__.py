@@ -32,6 +32,7 @@ if ENVIRONMENT not in SUPPORTED_ENVIRONMENTS:
 AWS_REGION: str
 DEBUG: bool
 MIDDLEWARE: list[str]
+MOCK_OPEN_ROUTER_BASE_URL: str
 PROJECT_NAME: str
 
 settings_include(

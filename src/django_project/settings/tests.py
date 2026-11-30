@@ -17,5 +17,6 @@ if RUNNING_TESTS:
         },
     }
     OPENROUTER_BASE_URL = "https://upstream.test/api/v1"
+    MOCK_OPEN_ROUTER_BASE_URL = "http://mock.test/api/v1"
     OPENROUTER_API_KEY = "sk-or-real-key"
     DEFAULT_FROM_EMAIL = "noreply@gateway.test"

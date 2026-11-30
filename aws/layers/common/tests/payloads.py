@@ -6,3 +6,7 @@ SECRET_KEYS = b"sk-test-secret-1\nsk-test-secret-2\n"
 INSTANCE_ID = "i-0123456789abcdef0"
 COMMAND_ID = "11111111-2222-3333-4444-555555555555"
 PARAMETER = "/test/servers/1/instance-id"
+SERVERS_PATH = "/test/servers"
+LOG_GROUP = "/test/servers"
+QUERY_ID = "test-query-id"
+QUERY = 'filter event = "proxy" | stats count(*) as requests'

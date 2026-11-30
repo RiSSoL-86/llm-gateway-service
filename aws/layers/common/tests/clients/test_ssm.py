@@ -5,7 +5,7 @@ from botocore.stub import Stubber
 
 from lgs_common.clients import LgsSsmClient
 from lgs_common.schemas import ShellInvocation
-from tests.payloads import COMMAND_ID, INSTANCE_ID, PARAMETER
+from tests.payloads import COMMAND_ID, INSTANCE_ID, PARAMETER, SERVERS_PATH
 
 COMMANDS = ["set -e", "echo done"]
 
@@ -36,6 +36,39 @@ def test_a_missing_parameter_is_logged_and_raises(
         make_client().get_parameter(name=PARAMETER)
 
     assert "SSM parameter read failed" in caplog.messages
+
+
+def test_the_parameters_under_a_path_are_read(ssm_stub: Stubber) -> None:
+    ssm_stub.add_response(
+        method="get_parameters_by_path",
+        service_response={
+            "Parameters": [
+                {"Name": PARAMETER, "Value": INSTANCE_ID},
+                {"Name": f"{SERVERS_PATH}/1/host", "Value": "gw.test"},
+            ]
+        },
+        expected_params={"Path": SERVERS_PATH, "Recursive": True},
+    )
+
+    parameters = make_client().get_parameters_by_path(path=SERVERS_PATH)
+
+    assert parameters == {
+        PARAMETER: INSTANCE_ID,
+        f"{SERVERS_PATH}/1/host": "gw.test",
+    }
+
+
+def test_a_failed_path_read_is_logged_and_raises(
+    ssm_stub: Stubber, caplog: pytest.LogCaptureFixture
+) -> None:
+    ssm_stub.add_client_error(
+        method="get_parameters_by_path", service_error_code="AccessDenied"
+    )
+
+    with pytest.raises(ClientError):
+        make_client().get_parameters_by_path(path=SERVERS_PATH)
+
+    assert "SSM parameters read failed" in caplog.messages
 
 
 def test_the_shell_commands_are_sent_with_the_timeout(

@@ -4,6 +4,7 @@ from asgiref.sync import sync_to_async
 from django.db import transaction
 
 from apps.api_keys.models import ApiKey
+from apps.api_keys.schemas import KeyUser
 from apps.common.repository import BaseRepository
 
 if TYPE_CHECKING:
@@ -17,13 +18,17 @@ class ApiKeyRepository(BaseRepository[ApiKey, int]):
     model = ApiKey
 
     @staticmethod
-    async def find_active_user_id(key_hash: str) -> int | None:
-        """Return the user id of the key if the user is not blocked."""
-        return await (
+    async def find_active_user(key_hash: str) -> KeyUser | None:
+        """Return the user of the key if the user is not blocked."""
+        found = await (
             ApiKey.objects.filter(key_hash=key_hash, user__is_active=True)
-            .values_list("user_id", flat=True)
+            .values_list("user_id", "user__is_load_test")
             .afirst()
         )
+        if found is None:
+            return None
+        user_id, is_load_test = found
+        return KeyUser(user_id=str(user_id), is_load_test=is_load_test)
 
     @staticmethod
     async def replace(user: User, key_hash: str, prefix: str) -> ApiKey:

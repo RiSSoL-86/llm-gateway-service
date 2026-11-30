@@ -6,9 +6,11 @@ from time import perf_counter
 from typing import TYPE_CHECKING, final, override
 
 import httpx
+from django.conf import settings
 from django.http import HttpResponse, StreamingHttpResponse
 
 from apps.common.services.base import BaseService
+from services.open_router.enums import Upstream
 from services.open_router.parsers.sniffer import AnswerSniffer
 from services.open_router.schemas import ErrorDetail, ErrorResponse
 from services.open_router.services.request import OpenRouterRequestService
@@ -18,6 +20,7 @@ from services.proxy.constants import (
     FORWARDED_REQUEST_HEADERS,
     FORWARDED_RESPONSE_HEADERS,
     HEADER_ENCODING,
+    MOCK_NOT_SET,
     RATE_LIMIT_HEADER_PREFIX,
     STREAM_HEADERS,
     UPSTREAM_AUTH_FAILED,
@@ -51,6 +54,9 @@ class ProxyService(BaseService):
         metrics: ProxyMetrics,
     ) -> HttpResponse | StreamingHttpResponse:
         """Send the request as is, stream the answer back as it comes."""
+        target = Upstream.MOCK if metrics.load_test else Upstream.OPEN_ROUTER
+        if target == Upstream.MOCK and not settings.MOCK_OPEN_ROUTER_BASE_URL:
+            return await self._no_mock(metrics=metrics)
         sniffer = AnswerSniffer(answer=metrics.answer)
         metrics.upstream_started = perf_counter()
         try:
@@ -60,6 +66,7 @@ class ProxyService(BaseService):
                 query=query,
                 body=body,
                 headers=self._forwarded(headers=headers),
+                upstream=target,
             )
         except httpx.HTTPError as exc:
             return await self._unavailable(metrics=metrics, exc=exc)
@@ -162,6 +169,16 @@ class ProxyService(BaseService):
         metrics.upstream_finished = perf_counter()
         metrics.outcome = Outcome.CLIENT_DISCONNECTED
         await self.report_metrics.execute(metrics=metrics)
+
+    async def _no_mock(self, metrics: ProxyMetrics) -> HttpResponse:
+        # A load test never falls back to OpenRouter and its real money
+        metrics.status = HTTPStatus.SERVICE_UNAVAILABLE
+        metrics.outcome = Outcome.UPSTREAM_UNAVAILABLE
+        metrics.error = MOCK_NOT_SET
+        await self.report_metrics.execute(metrics=metrics)
+        return self._error(
+            status=HTTPStatus.SERVICE_UNAVAILABLE, message=MOCK_NOT_SET
+        )
 
     async def _unavailable(
         self,

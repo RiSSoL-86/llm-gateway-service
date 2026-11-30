@@ -1,9 +1,12 @@
 from django_project.settings import env
 
-# Upstream: real OpenRouter, or the mock of the load test (stage 2)
+# Upstream of real users
 OPENROUTER_BASE_URL = env(
     "OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1"
 )
+
+# Upstream of load test users; empty: they get an error, never OpenRouter
+MOCK_OPEN_ROUTER_BASE_URL = env("MOCK_OPEN_ROUTER_BASE_URL", default="")
 
 # Our real OpenRouter key: the gateway swaps the client key for it
 OPENROUTER_API_KEY = env("OPENROUTER_API_KEY", default="")

@@ -40,6 +40,7 @@ class ReportProxyMetricsService(BaseService):
         usage = answer.usage or {}
         return {
             "user_id": metrics.user_id,
+            "load_test": metrics.load_test,
             "endpoint": metrics.endpoint,
             "model": metrics.model,
             "upstream_model": answer.model,

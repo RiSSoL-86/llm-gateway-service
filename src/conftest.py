@@ -4,6 +4,7 @@ from fakeredis import FakeAsyncRedis, FakeServer
 
 from apps.api_keys.constants import CACHE_KEY, USER_TTL
 from apps.api_keys.hashing import KeyHasher
+from apps.api_keys.schemas import KeyUser
 from apps.common.redis import RedisClient
 from services.api.common.tests.constants import TEST_KEY, TEST_USER_ID
 from services.open_router.tests.mock import MockOpenRouter
@@ -25,7 +26,7 @@ def redis(monkeypatch: pytest.MonkeyPatch) -> FakeAsyncRedis:
     monkeypatch.setattr(target=RedisClient, name="_sync", value=sync_client)
     sync_client.set(
         name=CACHE_KEY.format(key_hash=KeyHasher.hash(key=TEST_KEY)),
-        value=TEST_USER_ID,
+        value=KeyUser(user_id=TEST_USER_ID).model_dump_json(),
         ex=USER_TTL,
     )
     return async_client

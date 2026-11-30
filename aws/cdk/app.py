@@ -5,7 +5,8 @@ from stacks.layers.common import CommonLayerStack
 from stacks.load_generator.bucket import LoadGeneratorBucketStack
 from stacks.load_generator.lambda_ import LoadGeneratorLambdaStack
 from stacks.logs import LogsStack
-from stacks.servers import ServersStack
+from stacks.servers.gateway import ServersStack
+from stacks.servers.mock_open_router import MockOpenRouterStack
 
 app = cdk.App()
 config = Config()
@@ -41,6 +42,16 @@ servers_stack = ServersStack(
 )
 servers_stack.add_stack_dependency(logs_stack)
 servers_stack.add_stack_dependency(load_generator_bucket)
+
+# OpenRouter mock of the load test users
+mock_open_router = MockOpenRouterStack(
+    scope=app,
+    construct_id=f"{config.resource_prefix}-mock-open-router",
+    config=config,
+    vpc=servers_stack.vpc,
+    deploy_role=servers_stack.deploy_role,
+    description="OpenRouter mock: EC2 answering the load test users",
+)
 
 # Load generator
 load_generator = LoadGeneratorLambdaStack(

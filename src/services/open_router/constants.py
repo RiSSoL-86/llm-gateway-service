@@ -11,6 +11,8 @@ MODEL_ENDPOINTS_PATH = "models/{author}/{slug}/endpoints"
 GENERATION_PATH = "generation"
 # Idle connections live this long, so the next request skips the TLS handshake
 KEEPALIVE_EXPIRY = 60
+# Sent to the OpenRouter mock instead of our real key
+MOCK_KEY = "sk-mock"
 
 # Server-sent events of OpenRouter streams
 SSE_DATA_PREFIX = b"data:"

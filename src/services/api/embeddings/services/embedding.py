@@ -11,6 +11,8 @@ from services.proxy.services.proxy import ProxyService
 if TYPE_CHECKING:
     from django.http import HttpResponse, StreamingHttpResponse
 
+    from apps.api_keys.schemas import KeyUser
+
 
 @final
 class EmbeddingService(BaseService):
@@ -23,7 +25,7 @@ class EmbeddingService(BaseService):
     @override
     async def execute(
         self,
-        user_id: str,
+        key_user: KeyUser,
         query: str,
         body: bytes,
         headers: Mapping[str, str],
@@ -31,7 +33,8 @@ class EmbeddingService(BaseService):
         """Send the embeddings request to OpenRouter as is."""
         request = RequestReader.read(body=body)
         metrics = ProxyMetrics(
-            user_id=user_id,
+            user_id=key_user.user_id,
+            load_test=key_user.is_load_test,
             endpoint=EMBEDDINGS_PATH,
             model=request.model,
             stream=request.stream,

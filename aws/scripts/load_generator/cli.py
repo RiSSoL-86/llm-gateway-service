@@ -3,13 +3,22 @@ from typing import Any
 
 import click
 from aws_lambda_powertools import Logger
+from botocore.exceptions import BotoCoreError, ClientError
 from pydantic import ValidationError
 
 from config import settings
-from exceptions import StartFailedError
-from lgs_common.clients import LgsLambdaClient
-from schemas import LoadTest
-from services import LoadStarterService
+from exceptions import RunNotFoundError, StartFailedError
+from lgs_common.clients import (
+    LgsCloudWatchClient,
+    LgsLambdaClient,
+    LgsLogsClient,
+    LgsSsmClient,
+)
+from lgs_common.exceptions import QueryFailedError
+from parsers import parse_run_start
+from schemas import LoadTest, RunReport
+from services import LoadReportService, LoadStarterService
+from utils import render_table
 
 logger = Logger(service="load-generator-start-script", level="WARNING")
 
@@ -17,6 +26,16 @@ lambda_client = LgsLambdaClient(logger=logger)
 
 starter = LoadStarterService(
     lambda_client=lambda_client, function_name=settings.LAMBDA_FUNCTION_NAME
+)
+reporter = LoadReportService(
+    logs_client=LgsLogsClient(logger=logger),
+    cloudwatch_client=LgsCloudWatchClient(logger=logger),
+    ssm_client=LgsSsmClient(logger=logger),
+    lambda_log_group=settings.LAMBDA_LOG_GROUP,
+    gateway_log_group=settings.GATEWAY_LOG_GROUP,
+    metrics_namespace=settings.METRICS_NAMESPACE,
+    servers_path=settings.SERVERS_PATH,
+    mock_path=settings.MOCK_PATH,
 )
 
 CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
@@ -132,6 +151,39 @@ def start(
         f"Run = {run.run_id}, service = load-generator"
     )
     click.echo("Logs: make logs")
+    click.echo(f"Report, after the run: make report run={run.run_id}")
+
+
+def check_run_ids(
+    ctx: click.Context, param: click.Parameter, value: tuple[str, ...]
+) -> tuple[str, ...]:
+    """Refuse anything that is not a run id before AWS is asked."""
+    for run_id in value:
+        try:
+            parse_run_start(run_id=run_id)
+        except ValueError as error:
+            raise click.BadParameter(message=str(error)) from error
+    return value
+
+
+@cli.command()
+@click.argument("run_ids", nargs=-1, required=True, callback=check_run_ids)
+def report(run_ids: tuple[str, ...]) -> None:
+    """Print a table of the runs: load, answer times, errors, CPU."""
+    reports: list[RunReport] = []
+    for run_id in run_ids:
+        click.echo(f"Reading run {run_id}...", err=True)
+        try:
+            reports.append(reporter.execute(run_id=run_id))
+        except RunNotFoundError as error:
+            click.echo(f"Skipped: {error}", err=True)
+        except (BotoCoreError, ClientError, QueryFailedError) as error:
+            click.echo(f"Report failed: {error}", err=True)
+            raise click.exceptions.Exit(code=1) from error
+
+    if not reports:
+        raise click.exceptions.Exit(code=1)
+    click.echo(render_table(reports=reports))
 
 
 if __name__ == "__main__":

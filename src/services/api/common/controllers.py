@@ -4,8 +4,9 @@ from dmr import Controller
 from dmr.errors import ErrorType
 from dmr.plugins.pydantic import PydanticSerializer
 
+from apps.api_keys.schemas import KeyUser
 from services.api.common.auth import GatewayKeyAuth
-from services.api.common.constants import USER_ID_META
+from services.api.common.constants import KEY_USER_META
 from services.api.common.endpoints import GatewayEndpoint
 from services.open_router.schemas import ErrorDetail, ErrorResponse
 
@@ -57,9 +58,10 @@ class GatewayController(BaseController):
     validate_responses = False
 
     @property
-    def user_id(self) -> str:
-        """Return the user id of the gateway key, found by `auth`."""
-        return str(self.request.META.get(USER_ID_META, ""))
+    def key_user(self) -> KeyUser:
+        """Return the user of the gateway key, found by `auth`."""
+        key_user: KeyUser = self.request.META[KEY_USER_META]
+        return key_user
 
     @property
     def query(self) -> str:
