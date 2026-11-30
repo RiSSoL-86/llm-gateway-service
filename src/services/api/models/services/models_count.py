@@ -22,13 +22,13 @@ class ModelsCountService(BaseService):
     @override
     async def execute(
         self,
-        client: str,
+        user_id: str,
         query: str,
         headers: Mapping[str, str],
     ) -> HttpResponse | StreamingHttpResponse:
         """Ask OpenRouter how many models it has, by the client's filters."""
         metrics = ProxyMetrics(
-            client=client,
+            user_id=user_id,
             endpoint=MODELS_COUNT_PATH,
             model=None,
             stream=False,

@@ -23,7 +23,7 @@ class CompletionService(BaseService):
     @override
     async def execute(
         self,
-        client: str,
+        user_id: str,
         query: str,
         body: bytes,
         headers: Mapping[str, str],
@@ -31,7 +31,7 @@ class CompletionService(BaseService):
         """Send the text completion to OpenRouter as is."""
         request = RequestReader.read(body=body)
         metrics = ProxyMetrics(
-            client=client,
+            user_id=user_id,
             endpoint=COMPLETIONS_PATH,
             model=request.model,
             stream=request.stream,

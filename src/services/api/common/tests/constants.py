@@ -1,2 +1,3 @@
-# The gateway key of the test settings
-AUTH = {"Authorization": "Bearer sk-gw-test"}
+TEST_KEY = "sk-gw-test"
+TEST_USER_ID = "42"
+AUTH = {"Authorization": f"Bearer {TEST_KEY}"}

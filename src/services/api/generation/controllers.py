@@ -36,7 +36,7 @@ class GenerationController(GatewayController):
     ) -> HttpResponseBase:
         """Take the generation stats request and give it to its service."""
         return await GenerationService().execute(
-            client=self.client,
+            user_id=self.user_id,
             query=self.query,
             headers=self.request.headers,
         )

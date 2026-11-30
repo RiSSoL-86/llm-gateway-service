@@ -18,4 +18,4 @@ if RUNNING_TESTS:
     }
     OPENROUTER_BASE_URL = "https://upstream.test/api/v1"
     OPENROUTER_API_KEY = "sk-or-real-key"
-    GATEWAY_KEYS = {"sk-gw-test": "tester"}
+    DEFAULT_FROM_EMAIL = "noreply@gateway.test"

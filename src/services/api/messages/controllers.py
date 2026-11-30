@@ -35,7 +35,7 @@ class MessagesController(GatewayController):
     ) -> HttpResponseBase:
         """Take the Messages API request and give it to its service."""
         return await MessageService().execute(
-            client=self.client,
+            user_id=self.user_id,
             query=self.query,
             body=self.request.body,
             headers=self.request.headers,

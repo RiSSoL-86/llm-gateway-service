@@ -1,0 +1,1 @@
+REDIS_TIMEOUT = 1.0

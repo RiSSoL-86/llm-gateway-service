@@ -22,13 +22,13 @@ class EmbeddingModelsService(BaseService):
     @override
     async def execute(
         self,
-        client: str,
+        user_id: str,
         query: str,
         headers: Mapping[str, str],
     ) -> HttpResponse | StreamingHttpResponse:
         """Ask OpenRouter for its embedding models, page by page."""
         metrics = ProxyMetrics(
-            client=client,
+            user_id=user_id,
             endpoint=EMBEDDING_MODELS_PATH,
             model=None,
             stream=False,

@@ -6,7 +6,7 @@ import pytest
 from django.test import AsyncClient
 from django.urls import reverse
 
-from services.api.common.tests.constants import AUTH
+from services.api.common.tests.constants import AUTH, TEST_USER_ID
 from services.open_router.tests.mock import UPSTREAM_URL
 from services.proxy.tests.helpers import metrics_line, read_stream
 
@@ -74,7 +74,7 @@ async def test_proxies_json_answer_unchanged(upstream, caplog) -> None:
     assert sent.headers["X-Title"] == "my-app"
     assert "Cookie" not in sent.headers
     fields = metrics_line(caplog=caplog)
-    assert fields["client"] == "tester"
+    assert fields["user_id"] == TEST_USER_ID
     assert fields["endpoint"] == "chat/completions"
     assert fields["model"] == "openai/gpt-4o-mini"
     assert fields["prompt_tokens"] == 10

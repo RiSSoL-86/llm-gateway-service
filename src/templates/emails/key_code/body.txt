@@ -1,0 +1,6 @@
+Your code: {{ code }}
+
+It works for {{ minutes }} minutes. Send it with this email to get your API key.
+A new key replaces the old one.
+
+If you did not ask for it, ignore this email.

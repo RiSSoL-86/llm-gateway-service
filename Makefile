@@ -6,9 +6,9 @@ install:
 pre-commit.install:
 	uv run pre-commit install --hook-type pre-commit --hook-type commit-msg
 
-# Local run without Docker: Postgres from `make db`, the app with reload
+# Local run without Docker: Postgres and Redis from `make db`, the app with reload
 db:
-	$(COMPOSE) up -d --wait db
+	$(COMPOSE) up -d --wait db redis
 run:
 	cd src && uv run uvicorn django_project.asgi:application --reload --port 8000
 

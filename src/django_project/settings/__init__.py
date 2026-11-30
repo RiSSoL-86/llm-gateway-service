@@ -38,6 +38,8 @@ settings_include(
     "installed_apps.py",
     "auth.py",
     "database.py",
+    "redis.py",
+    "email.py",
     "storage.py",
     "gateway.py",
     "logging.py",

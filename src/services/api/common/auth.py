@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING, Self, final, override
 
-from django.conf import settings
 from dmr.exceptions import NotAuthenticatedError
 from dmr.openapi.objects import SecurityRequirement, SecurityScheme
 from dmr.security.base import AsyncAuth
@@ -9,7 +8,9 @@ from services.api.common.constants import (
     BEARER_SCHEME,
     INVALID_KEY,
     SECURITY_SCHEME_NAME,
+    USER_ID_META,
 )
+from services.gateway_key.services.find_user import FindKeyUserService
 
 if TYPE_CHECKING:
     from django.http import HttpRequest
@@ -21,19 +22,18 @@ if TYPE_CHECKING:
 
 @final
 class GatewayKeyAuth(AsyncAuth):
-    """Let in `Authorization: Bearer <key>` with a key from settings."""
+    """Let in `Authorization: Bearer <key>` with a key of an active user."""
 
     __slots__ = ()
 
     @staticmethod
-    def client_of(request: HttpRequest) -> str | None:
-        """Return the client name of the gateway key in `Authorization`."""
+    def key_of(request: HttpRequest) -> str | None:
+        """Return the gateway key in `Authorization`, None if not a bearer."""
         header = request.headers.get("Authorization", "")
         scheme, _, key = header.partition(" ")
-        if scheme.lower() != BEARER_SCHEME or not key:
+        if scheme.lower() != BEARER_SCHEME or not key.strip():
             return None
-        keys: dict[str, str] = settings.GATEWAY_KEYS  # type: ignore[misc]
-        return keys.get(key.strip())
+        return key.strip()
 
     @override
     async def __call__(
@@ -41,9 +41,12 @@ class GatewayKeyAuth(AsyncAuth):
         endpoint: Endpoint,
         controller: Controller[BaseSerializer],
     ) -> Self | None:
-        """Let the request in only with a known gateway key."""
-        if self.client_of(request=controller.request) is None:
+        """Let the request in only with a known key, keep its user id."""
+        key = self.key_of(request=controller.request)
+        user_id = await FindKeyUserService().execute(key=key) if key else None
+        if user_id is None:
             raise NotAuthenticatedError(msg=INVALID_KEY)
+        controller.request.META[USER_ID_META] = user_id
         return self
 
     @property

@@ -35,7 +35,7 @@ class EmbeddingsController(GatewayController):
     ) -> HttpResponseBase:
         """Take the embeddings request and give it to its service."""
         return await EmbeddingService().execute(
-            client=self.client,
+            user_id=self.user_id,
             query=self.query,
             body=self.request.body,
             headers=self.request.headers,
@@ -60,7 +60,7 @@ class EmbeddingModelsController(GatewayController):
     ) -> HttpResponseBase:
         """Take the embedding model list request and give it to its service."""
         return await EmbeddingModelsService().execute(
-            client=self.client,
+            user_id=self.user_id,
             query=self.query,
             headers=self.request.headers,
         )

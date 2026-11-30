@@ -5,28 +5,16 @@ from dmr.errors import ErrorType
 from dmr.plugins.pydantic import PydanticSerializer
 
 from services.api.common.auth import GatewayKeyAuth
+from services.api.common.constants import USER_ID_META
 from services.api.common.endpoints import GatewayEndpoint
 from services.open_router.schemas import ErrorDetail, ErrorResponse
 
 
-class GatewayController(Controller[PydanticSerializer]):
-    """Base of every OpenRouter-like endpoint: gateway key, OpenAI errors."""
+class BaseController(Controller[PydanticSerializer]):
+    """Base of every endpoint: errors in the OpenRouter format, any Accept."""
 
-    auth = (GatewayKeyAuth(),)
     endpoint_cls = GatewayEndpoint
     error_model = ErrorResponse
-    # The answer is OpenRouter's own bytes: nothing of ours to validate
-    validate_responses = False
-
-    @property
-    def client(self) -> str:
-        """Return the client name of the gateway key, checked by `auth`."""
-        return GatewayKeyAuth.client_of(request=self.request) or ""
-
-    @property
-    def query(self) -> str:
-        """Return the raw query string of the request."""
-        return str(self.request.META.get("QUERY_STRING", ""))
 
     @override
     def format_error(
@@ -60,3 +48,20 @@ class GatewayController(Controller[PydanticSerializer]):
         field = ".".join(str(part) for part in detail.get("loc", [])[1:])
         message = str(detail.get("msg"))
         return f"{field}: {message}" if field else message
+
+
+class GatewayController(BaseController):
+    """Base of every OpenRouter endpoint we proxy: the gateway key needed."""
+
+    auth = (GatewayKeyAuth(),)
+    validate_responses = False
+
+    @property
+    def user_id(self) -> str:
+        """Return the user id of the gateway key, found by `auth`."""
+        return str(self.request.META.get(USER_ID_META, ""))
+
+    @property
+    def query(self) -> str:
+        """Return the raw query string of the request."""
+        return str(self.request.META.get("QUERY_STRING", ""))

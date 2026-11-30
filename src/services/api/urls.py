@@ -1,6 +1,7 @@
 from django.urls import include
 from dmr.routing import Router, path
 
+from services.api.auth import urls as auth_urls
 from services.api.chat_completions import urls as chat_completions_urls
 from services.api.completions import urls as completions_urls
 from services.api.embeddings import urls as embeddings_urls
@@ -27,6 +28,7 @@ router = Router(
             ("embeddings", embeddings_urls),
             ("models", models_urls),
             ("generation", generation_urls),
+            ("auth", auth_urls),
         )
     ],
 )

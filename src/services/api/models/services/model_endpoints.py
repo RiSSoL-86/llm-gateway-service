@@ -23,7 +23,7 @@ class ModelEndpointsService(BaseService):
     @override
     async def execute(
         self,
-        client: str,
+        user_id: str,
         author: str,
         slug: str,
         query: str,
@@ -32,7 +32,7 @@ class ModelEndpointsService(BaseService):
         """Ask OpenRouter which providers serve the model, at what price."""
         model = f"{author}/{slug}"
         metrics = ProxyMetrics(
-            client=client,
+            user_id=user_id,
             # The path template: one metric for all models
             endpoint=MODEL_ENDPOINTS_PATH,
             model=model,
