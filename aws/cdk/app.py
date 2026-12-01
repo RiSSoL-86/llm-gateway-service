@@ -43,25 +43,24 @@ servers_stack = ServersStack(
 servers_stack.add_stack_dependency(logs_stack)
 servers_stack.add_stack_dependency(load_generator_bucket)
 
-# OpenRouter mock of the load test users
-mock_open_router = MockOpenRouterStack(
-    scope=app,
-    construct_id=f"{config.resource_prefix}-mock-open-router",
-    config=config,
-    vpc=servers_stack.vpc,
-    deploy_role=servers_stack.deploy_role,
-    description="OpenRouter mock: EC2 answering the load test users",
-)
-
-# Load generator
-load_generator = LoadGeneratorLambdaStack(
-    scope=app,
-    construct_id=f"{config.resource_prefix}-load-generator",
-    config=config,
-    description="Load generator: Lambda sending chat completions",
-)
-load_generator.add_stack_dependency(common_layer)
-load_generator.add_stack_dependency(load_generator_bucket)
-load_generator.add_stack_dependency(servers_stack)
+# Load test stand: OpenRouter mock and load generator
+if config.load_test_stand:
+    MockOpenRouterStack(
+        scope=app,
+        construct_id=f"{config.resource_prefix}-mock-open-router",
+        config=config,
+        vpc=servers_stack.vpc,
+        deploy_role=servers_stack.deploy_role,
+        description="OpenRouter mock: EC2 answering the load test users",
+    )
+    load_generator = LoadGeneratorLambdaStack(
+        scope=app,
+        construct_id=f"{config.resource_prefix}-load-generator",
+        config=config,
+        description="Load generator: Lambda sending chat completions",
+    )
+    load_generator.add_stack_dependency(common_layer)
+    load_generator.add_stack_dependency(load_generator_bucket)
+    load_generator.add_stack_dependency(servers_stack)
 
 app.synth()

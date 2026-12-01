@@ -17,7 +17,8 @@ class Config:
     server_region: str = "us-east-1"
     server_image: str = "ami-09609e4587bf4f83e"
     servers: tuple[int, ...] = (1,)
-    server_size: ec2.InstanceSize = ec2.InstanceSize.XLARGE
+    server_size: ec2.InstanceSize = ec2.InstanceSize.MICRO
+    load_test_stand: bool = False
     load_generator_keys_object: str = "keys.txt"
     mock_open_router_size: ec2.InstanceSize = ec2.InstanceSize.SMALL
     mock_open_router_port: int = 8080
