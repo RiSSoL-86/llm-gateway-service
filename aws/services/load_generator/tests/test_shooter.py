@@ -22,6 +22,7 @@ def make_event(stream: bool = False) -> WorkerEvent:
         concurrency=len(SECRET_KEYS),
         stream=stream,
         pause_seconds=0.01,
+        ramp_seconds=0,
     ).model_copy(update={"duration_seconds": 0.2})
 
 
@@ -167,3 +168,17 @@ def test_an_unexpected_failure_is_counted_not_raised(
 
     assert stats.requests > 0
     assert stats.kinds == {"RuntimeError": stats.requests}
+
+
+def test_clients_join_over_the_ramp(
+    make_shooter: MakeShooter, gateway: Gateway
+) -> None:
+    # The second client of two joins halfway, after this short load is over
+    event = make_event().model_copy(update={"ramp_seconds": 1})
+
+    make_shooter(gateway).execute(event=event, keys=list(SECRET_KEYS[:2]))
+
+    sent_keys = {
+        request.headers["Authorization"] for request in gateway.requests
+    }
+    assert sent_keys == {f"Bearer {SECRET_KEYS[0]}"}

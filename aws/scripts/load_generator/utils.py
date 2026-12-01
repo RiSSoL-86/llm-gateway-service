@@ -1,4 +1,10 @@
-from constants import NO_VALUE, OK_KIND, REPORT_COLUMNS
+from constants import (
+    BITS_IN_BYTE,
+    BITS_IN_MEGABIT,
+    NO_VALUE,
+    OK_KIND,
+    REPORT_COLUMNS,
+)
 from schemas import RunReport
 
 
@@ -19,14 +25,18 @@ def _cells(report: RunReport) -> list[str]:
     run = report.run
     gateway = report.gateway
     error_share = run.errors / run.requests if run.requests else 0
+    tokens = gateway.prompt_tokens + gateway.completion_tokens
+    seconds = run.duration_seconds
     return [
         run.run_id,
         str(run.clients),
         "yes" if run.stream else "no",
         str(run.duration_seconds),
         str(run.requests),
-        f"{run.requests / run.duration_seconds:.1f}",
+        f"{run.requests / seconds:.1f}",
         f"{error_share:.1%} ({run.errors})",
+        f"{gateway.prompt_tokens} / {gateway.completion_tokens}",
+        f"{tokens / seconds:.0f}",
         _ms(report.ttft_p50_ms, report.ttft_p95_ms),
         _ms(report.latency_p50_ms, report.latency_p95_ms),
         _ms(
@@ -35,6 +45,11 @@ def _cells(report: RunReport) -> list[str]:
             gateway.overhead_max_ms,
         ),
         _percent(value=report.gateway_cpu_max),
+        _megabits(
+            report.gateway_network_in_bytes,
+            report.gateway_network_out_bytes,
+            seconds=seconds,
+        ),
         _percent(value=report.mock_cpu_max),
     ]
 
@@ -72,6 +87,15 @@ def _ms(*values: float | None) -> str:
 
 def _percent(value: float | None) -> str:
     return NO_VALUE if value is None else f"{value:.0f}%"
+
+
+def _megabits(*values: float | None, seconds: int) -> str:
+    return " / ".join(
+        NO_VALUE
+        if value is None
+        else f"{value * BITS_IN_BYTE / BITS_IN_MEGABIT / seconds:.1f}"
+        for value in values
+    )
 
 
 def _counts(counts: dict[str, int]) -> str:

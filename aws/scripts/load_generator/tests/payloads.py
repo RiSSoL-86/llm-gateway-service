@@ -86,6 +86,8 @@ GATEWAY_ROWS = [
         "status": "200",
         "outcome": "ok",
         "requests": "5990",
+        "tokens_in": "341430",
+        "tokens_out": "1198000",
         "overhead_p50": "3.2",
         "overhead_p95": "8.9",
         "overhead_max": "41.5",
@@ -106,6 +108,8 @@ METRIC_VALUES = {
     "latency_p50": [5050.0],
     "latency_p95": [5200.0],
     "gateway_cpu_0": [73.4],
+    "gateway_network_in_0": [700_000_000.0],
+    "gateway_network_out_0": [375_000_000.0],
     "mock_cpu": [12.0],
 }
 

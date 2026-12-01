@@ -54,7 +54,7 @@ class LoadShooterService(BaseObservedService):
         return summarize(outcomes=outcomes)
 
     async def _run(self, event: WorkerEvent, keys: list[str]) -> list[Outcome]:
-        """All clients at once, the windows reported while they run."""
+        """All clients, joining over the ramp, windows reported meanwhile."""
         outcomes: list[Outcome] = []
         done = asyncio.Event()
         deadline = asyncio.get_running_loop().time() + event.duration_seconds
@@ -78,8 +78,9 @@ class LoadShooterService(BaseObservedService):
                         event=event,
                         deadline=deadline,
                         outcomes=outcomes,
+                        delay=event.ramp_seconds * index / len(keys),
                     )
-                    for key in keys
+                    for index, key in enumerate(keys)
                 )
             )
             done.set()
@@ -94,9 +95,12 @@ class LoadShooterService(BaseObservedService):
         event: WorkerEvent,
         deadline: float,
         outcomes: list[Outcome],
+        delay: float,
     ) -> None:
-        """One client: a request after the answer, until the deadline."""
+        """One client: joins after the delay, asks again after each answer."""
         loop = asyncio.get_running_loop()
+        if delay > 0:
+            await asyncio.sleep(delay)
         while loop.time() < deadline:
             started = time.perf_counter()
             try:

@@ -32,6 +32,7 @@ def parse_insights_time(value: str) -> datetime:
 def parse_run_log(run_id: str, rows: list[dict[str, str]]) -> RunLog | None:
     """The run from its copies' event and totals lines, None if no copy."""
     events: list[WorkerEvent] = []
+    started: list[datetime] = []
     totals: list[WorkerTotals] = []
     finished: list[datetime] = []
     for row in rows:
@@ -39,6 +40,7 @@ def parse_run_log(run_id: str, rows: list[dict[str, str]]) -> RunLog | None:
         message = line.get("message")
         if isinstance(message, dict) and message.get("run_id") == run_id:
             events.append(WorkerEvent.model_validate(message))
+            started.append(parse_insights_time(value=row["@timestamp"]))
         elif message == WORKER_FINISHED and line.get("run_id") == run_id:
             totals.append(WorkerTotals.model_validate(line.get("data")))
             finished.append(parse_insights_time(value=row["@timestamp"]))
@@ -50,7 +52,7 @@ def parse_run_log(run_id: str, rows: list[dict[str, str]]) -> RunLog | None:
         kinds.update(total.kinds)
     return RunLog(
         run_id=run_id,
-        started=parse_run_start(run_id=run_id),
+        started=min(started),
         finished=max(finished, default=None),
         workers_started=len(events),
         workers_finished=len(totals),
@@ -64,13 +66,17 @@ def parse_run_log(run_id: str, rows: list[dict[str, str]]) -> RunLog | None:
 
 
 def parse_gateway_stats(rows: list[dict[str, str]]) -> GatewayStats:
-    """Counts by how the requests ended, overhead of the 200 ok ones."""
+    """Counts by how the requests ended, tokens, overhead of 200 ok ones."""
     requests = 0
+    prompt_tokens = 0
+    completion_tokens = 0
     not_ok: dict[str, int] = {}
     ok: dict[str, str] = {}
     for row in rows:
         count = int(row.get("requests", "0"))
         requests += count
+        prompt_tokens += int(_float(value=row.get("tokens_in")) or 0)
+        completion_tokens += int(_float(value=row.get("tokens_out")) or 0)
         status = row.get("status", "no status")
         outcome = row.get("outcome", "")
         if status == OK_STATUS and outcome == OK_OUTCOME:
@@ -80,6 +86,8 @@ def parse_gateway_stats(rows: list[dict[str, str]]) -> GatewayStats:
     return GatewayStats(
         requests=requests,
         not_ok=not_ok,
+        prompt_tokens=prompt_tokens,
+        completion_tokens=completion_tokens,
         overhead_p50_ms=_float(value=ok.get("overhead_p50")),
         overhead_p95_ms=_float(value=ok.get("overhead_p95")),
         overhead_max_ms=_float(value=ok.get("overhead_max")),

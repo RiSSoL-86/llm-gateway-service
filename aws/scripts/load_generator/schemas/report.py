@@ -34,13 +34,15 @@ class GatewayStats(BaseModel):
     requests: int
     # Requests that did not end 200 ok, by `status outcome`
     not_ok: dict[str, int]
+    prompt_tokens: int
+    completion_tokens: int
     overhead_p50_ms: float | None
     overhead_p95_ms: float | None
     overhead_max_ms: float | None
 
 
 class RunReport(BaseModel):
-    """One row of the report: the load, answer times, errors and CPU."""
+    """One row of the report: load, tokens, answer times, errors, servers."""
 
     run: RunLog
     ttft_p50_ms: float | None
@@ -49,4 +51,7 @@ class RunReport(BaseModel):
     latency_p95_ms: float | None
     gateway: GatewayStats
     gateway_cpu_max: float | None
+    # Bytes the gateway machines got and sent over the metric periods
+    gateway_network_in_bytes: float | None
+    gateway_network_out_bytes: float | None
     mock_cpu_max: float | None

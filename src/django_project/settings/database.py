@@ -9,5 +9,12 @@ DATABASES = {
         "HOST": env("POSTGRES_HOST"),
         "PORT": env.int("POSTGRES_PORT"),
         "ATOMIC_REQUESTS": False,
+        "OPTIONS": {
+            "pool": {
+                "min_size": 1,
+                "max_size": 10,
+                "timeout": 10,
+            },
+        },
     },
 }

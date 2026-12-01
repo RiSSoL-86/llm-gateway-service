@@ -14,6 +14,7 @@ from lgs_common.clients import (
     LgsLogsClient,
     LgsSsmClient,
 )
+from lgs_common.constants import RAMP_SECONDS
 from lgs_common.exceptions import QueryFailedError
 from parsers import parse_run_start
 from schemas import LoadTest, RunReport
@@ -94,6 +95,14 @@ def cli() -> None:
     show_default=True,
     help="Seconds a client waits after every answer.",
 )
+@click.option(
+    "--ramp",
+    type=int,
+    help=(
+        f"Seconds over which the clients join, 0 for all at once. "
+        f"Default {RAMP_SECONDS}, half of a shorter load."
+    ),
+)
 @click.option("--yes", "-y", is_flag=True, help="Start without asking.")
 def start(
     workers: int,
@@ -103,6 +112,7 @@ def start(
     model: str,
     max_tokens: int,
     pause: float,
+    ramp: int | None,
     yes: bool,
 ) -> None:
     """Start the Lambda copies of a load test and print its run id."""
@@ -115,6 +125,7 @@ def start(
             model=model,
             max_tokens=max_tokens,
             pause_seconds=pause,
+            **({} if ramp is None else {"ramp_seconds": ramp}),
         )
     except ValidationError as error:
         raise click.UsageError(message=str(error)) from error
@@ -123,7 +134,8 @@ def start(
         click.confirm(
             f"Send {load.workers * load.concurrency} clients "
             f"({load.workers} workers x {load.concurrency}) at the gateway "
-            f"for {load.duration_seconds}s?",
+            f"for {load.duration_seconds}s, joining over "
+            f"{load.ramp_seconds}s?",
             abort=True,
         )
 

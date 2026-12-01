@@ -31,6 +31,7 @@ def test_the_load_goes_to_the_lambda(
     assert result.exit_code == 0, result.output
     assert len(invocations) == 2
     assert invocations[0]["duration_seconds"] == 60
+    assert invocations[0]["ramp_seconds"] == 30
     run_id = invocations[0]["run_id"]
     assert f"Started run {run_id}: 2 workers, 40 clients" in result.output
     assert f"Run = {run_id}" in result.output
@@ -89,3 +90,29 @@ def test_a_start_failed_halfway_names_the_running_run(
     assert result.exit_code == 1
     run_id = invocations[0]["run_id"]
     assert f"Already running: 1 workers of run {run_id}" in result.output
+
+
+def test_a_ramp_longer_than_the_load_is_not_sent(
+    runner: CliRunner, cli: Group, invocations: list[dict[str, Any]]
+) -> None:
+    result = runner.invoke(
+        cli, ["start", "--duration=60", "--ramp=60", "--yes"]
+    )
+
+    assert result.exit_code == 2
+    assert "ramp_seconds" in result.output
+    assert invocations == []
+
+
+def test_a_short_load_joins_over_its_first_half(
+    runner: CliRunner,
+    cli: Group,
+    lambda_stub: Stubber,
+    invocations: list[dict[str, Any]],
+) -> None:
+    lambda_stub.add_response("invoke", QUEUED)
+
+    result = runner.invoke(cli, ["start", "--duration=20", "--yes"])
+
+    assert result.exit_code == 0, result.output
+    assert invocations[0]["ramp_seconds"] == 10

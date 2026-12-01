@@ -9,7 +9,7 @@ stream ?= false
 
 # Load test commands
 start:
-	uv run python cli.py start --workers $(workers) --concurrency $(concurrency) --duration $(duration) --stream $(stream)
+	uv run python cli.py start --workers $(workers) --concurrency $(concurrency) --duration $(duration) --stream $(stream) $(if $(ramp),--ramp $(ramp))
 report:
 	uv run python cli.py report $(run)
 logs:
