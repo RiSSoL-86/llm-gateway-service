@@ -139,6 +139,8 @@ jobs:
           prepare="test -f $APP_DIR/src/.env || { echo \"src/.env is missing in $APP_DIR, place it first\"; exit 1; }"
           if [ -n "$mock_url" ]; then
             prepare+="; echo 'MOCK_OPEN_ROUTER_BASE_URL=$mock_url' > $APP_DIR/mock.env"
+          else
+            prepare+="; rm -f $APP_DIR/mock.env"
           fi
           servers_command=$(send llm-gateway-service \
             "$(commands "$APP_DIR" "--env-file src/.env -f compose.yml" "$prepare")" $ids)

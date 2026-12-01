@@ -21,6 +21,7 @@
 
 ## Один раз
 
+- Стенд (мок OpenRouter и эта лямбда) по умолчанию выключен. Включить — `load_test_stand = True` в `aws/cdk/stacks/config.py` и деплой. После тестов вернуть `False` и удалить стеки `llm-gateway-service-mock-open-router` и `llm-gateway-service-load-generator`: деплой сам их не удаляет.
 - `scripts/.env` с регионом, образец — `scripts/.env.example`.
 - Тестовые пользователи и их ключи — `make create` в [`load_users`](../load_users/README.md). Ключи раздаются клиентам по кругу: чтобы у каждого клиента был свой ключ, пользователей нужно не меньше `workers × concurrency`.
 - У своего IAM-пользователя — `lambda:InvokeFunction` к `llm-gateway-service-load-generator` и `logs:FilterLogEvents` к `/llm-gateway-service/lambdas/*`. Для `make report` ещё `logs:StartQuery` и `logs:GetQueryResults` к `/llm-gateway-service/lambdas/*` и `/llm-gateway-service/servers`, `cloudwatch:GetMetricData`, `ssm:GetParametersByPath` к `/llm-gateway-service/*`.
