@@ -11,8 +11,7 @@ ENV PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH=/app \
     DJANGO_SETTINGS_MODULE=django_project.settings \
-    PORT=8000 \
-    WEB_CONCURRENCY=1
+    PORT=8000
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
@@ -26,4 +25,4 @@ RUN python manage.py collectstatic --noinput \
 USER app
 EXPOSE 8000
 # No access log: every chat completion writes its own metrics line
-CMD ["sh", "-c", "python manage.py migrate --noinput && exec uvicorn django_project.asgi:application --host 0.0.0.0 --port \"$PORT\" --workers \"$WEB_CONCURRENCY\" --no-access-log --proxy-headers --forwarded-allow-ips 127.0.0.1 --timeout-keep-alive 75"]
+CMD ["sh", "-c", "python manage.py migrate --noinput && exec uvicorn django_project.asgi:application --host 0.0.0.0 --port \"$PORT\" --workers \"$(nproc)\" --no-access-log --proxy-headers --forwarded-allow-ips 127.0.0.1 --timeout-keep-alive 75"]

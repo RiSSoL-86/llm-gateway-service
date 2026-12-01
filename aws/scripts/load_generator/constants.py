@@ -57,7 +57,7 @@ REPORT_COLUMNS: Final = (
     "Stream",
     "Seconds",
     "Requests",
-    "Req/s",
+    "RPS",
     "Errors",
     "Tokens in / out",
     "Tokens/s",
