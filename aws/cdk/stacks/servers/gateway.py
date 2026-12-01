@@ -94,6 +94,20 @@ class ServersStack(cdk.Stack):
         )
         deploy_role.add_to_policy(
             iam.PolicyStatement(
+                actions=["ssm:GetParameter"],
+                resources=[
+                    self.format_arn(
+                        service="ssm",
+                        resource="parameter",
+                        resource_name=(
+                            f"{config.mock_open_router_prefix.lstrip('/')}/*"
+                        ),
+                    )
+                ],
+            )
+        )
+        deploy_role.add_to_policy(
+            iam.PolicyStatement(
                 actions=["ssm:SendCommand"],
                 resources=[
                     self.format_arn(

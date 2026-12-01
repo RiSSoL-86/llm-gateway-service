@@ -94,18 +94,6 @@ class MockOpenRouterStack(cdk.Stack):
                     ],
                 ),
                 iam.PolicyStatement(
-                    actions=["ssm:GetParameter"],
-                    resources=[
-                        self.format_arn(
-                            service="ssm",
-                            resource="parameter",
-                            resource_name=(
-                                f"{config.mock_open_router_prefix[1:]}/*"
-                            ),
-                        )
-                    ],
-                ),
-                iam.PolicyStatement(
                     actions=["ssm:DescribeInstanceInformation"],
                     resources=["*"],
                 ),
