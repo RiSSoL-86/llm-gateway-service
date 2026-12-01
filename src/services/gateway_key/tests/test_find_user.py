@@ -1,12 +1,16 @@
 import pytest
+from django.db import OperationalError, connections
+from psycopg_pool import PoolTimeout
 from redis.exceptions import ConnectionError as RedisConnectionError
 
 from apps.api_keys.cache import KeyCache
 from apps.api_keys.constants import CACHE_KEY, MISS_MARK
 from apps.api_keys.hashing import KeyHasher
 from apps.api_keys.models import ApiKey
+from apps.api_keys.repository import ApiKeyRepository
 from apps.api_keys.schemas import KeyUser
 from apps.users.models import User
+from services.gateway_key.services import find_user
 from services.gateway_key.services.find_user import FindKeyUserService
 
 KEY = "sk-gw-some-key"
@@ -95,3 +99,77 @@ async def test_uses_database_while_redis_is_down(monkeypatch, caplog) -> None:
     assert key_user is not None
     assert key_user.user_id == str(user.pk)
     assert "Key cache unavailable" in caplog.text
+
+
+def flaky_database(
+    monkeypatch, failures: int, error: OperationalError | None = None
+) -> list[int]:
+    """The first lookups fail like a full database, the calls are counted."""
+    calls: list[int] = []
+    lookup = ApiKeyRepository.find_active_user
+
+    async def find(key_hash: str) -> KeyUser | None:
+        calls.append(1)
+        if len(calls) <= failures:
+            raise error or OperationalError("sorry, too many clients already")
+        return await lookup(key_hash=key_hash)
+
+    monkeypatch.setattr(
+        target=find_user, name="DATABASE_RETRY_SECONDS", value=0
+    )
+    monkeypatch.setattr(
+        target=ApiKeyRepository,
+        name="find_active_user",
+        value=staticmethod(find),
+    )
+    return calls
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_retries_while_database_is_busy(monkeypatch, caplog) -> None:
+    user = await make_key()
+    calls = flaky_database(monkeypatch=monkeypatch, failures=2)
+
+    key_user = await FindKeyUserService().execute(key=KEY)
+
+    assert key_user == KeyUser(user_id=str(user.pk), is_load_test=False)
+    assert len(calls) == 3
+    assert "Key lookup retried" in caplog.text
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_gives_up_after_the_last_try(monkeypatch) -> None:
+    await make_key()
+    calls = flaky_database(monkeypatch=monkeypatch, failures=3)
+
+    with pytest.raises(OperationalError):
+        await FindKeyUserService().execute(key=KEY)
+
+    assert len(calls) == 3
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_does_not_wait_again_for_a_full_pool(monkeypatch) -> None:
+    await make_key()
+    error = OperationalError("couldn't get a connection after 10.00 sec")
+    error.__cause__ = PoolTimeout()
+    calls = flaky_database(monkeypatch=monkeypatch, failures=1, error=error)
+
+    with pytest.raises(OperationalError):
+        await FindKeyUserService().execute(key=KEY)
+
+    assert len(calls) == 1
+
+
+@pytest.mark.django_db(transaction=True)
+async def test_gives_the_connection_back_after_the_lookup(monkeypatch) -> None:
+    await make_key()
+    closed: list[int] = []
+    monkeypatch.setattr(
+        target=type(connections["default"]),
+        name="close",
+        value=lambda self: closed.append(1),
+    )
+
+    assert await FindKeyUserService().execute(key=KEY) is not None
+    assert closed == [1]

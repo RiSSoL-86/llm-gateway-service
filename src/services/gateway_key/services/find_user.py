@@ -1,6 +1,9 @@
+import asyncio
 import logging
 from typing import final, override
 
+from django.db import OperationalError
+from psycopg_pool import PoolTimeout
 from pydantic import ValidationError
 from redis.exceptions import RedisError
 
@@ -10,7 +13,12 @@ from apps.api_keys.hashing import KeyHasher
 from apps.api_keys.repository import ApiKeyRepository
 from apps.api_keys.schemas import KeyUser
 from apps.common.services.base import BaseService
-from services.gateway_key.constants import CACHE_UNAVAILABLE
+from services.gateway_key.constants import (
+    CACHE_UNAVAILABLE,
+    DATABASE_ATTEMPTS,
+    DATABASE_RETRY,
+    DATABASE_RETRY_SECONDS,
+)
 
 logger = logging.getLogger(name=__name__)
 
@@ -38,9 +46,31 @@ class FindKeyUserService(BaseService):
             except ValidationError:
                 # A value of an older format is read again from the database
                 pass
-        key_user = await self.repository.find_active_user(key_hash=key_hash)
+        key_user = await self._from_database(key_hash=key_hash)
         await self._remember(key_hash=key_hash, key_user=key_user)
         return key_user
+
+    async def _from_database(self, key_hash: str) -> KeyUser | None:
+        """Look the key up, again after a short wait if Postgres refuses it."""
+        for attempt in range(1, DATABASE_ATTEMPTS):
+            try:
+                return await self.repository.find_active_user(
+                    key_hash=key_hash
+                )
+            except OperationalError as error:
+                if isinstance(error.__cause__, PoolTimeout):
+                    raise
+                logger.warning(
+                    msg=DATABASE_RETRY,
+                    extra={
+                        "fields": {
+                            "attempt": attempt,
+                            "error": type(error).__name__,
+                        }
+                    },
+                )
+                await asyncio.sleep(DATABASE_RETRY_SECONDS * attempt)
+        return await self.repository.find_active_user(key_hash=key_hash)
 
     @classmethod
     async def _cached(cls, key_hash: str) -> str | None:

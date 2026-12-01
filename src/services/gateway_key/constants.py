@@ -1,1 +1,4 @@
 CACHE_UNAVAILABLE = "Key cache unavailable"
+DATABASE_RETRY = "Key lookup retried"
+DATABASE_ATTEMPTS = 3
+DATABASE_RETRY_SECONDS = 0.5

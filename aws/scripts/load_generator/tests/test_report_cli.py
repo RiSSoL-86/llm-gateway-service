@@ -16,7 +16,8 @@ def test_the_report_is_a_table_with_notes(
     assert result.exit_code == 0, result.output
     assert (
         f"| {RUN_ID} | 100 | yes | 300 | 6000 | 20.0 | 0.1% (4) "
-        "| 1010 / 1100 | 5050 / 5200 | 3 / 9 / 42 | 73% | 12% |"
+        "| 341430 / 1198000 | 5131 | 1010 / 1100 | 5050 / 5200 | 3 / 9 / 42 "
+        "| 73% | 18.7 / 10.0 | 12% |"
     ) in result.output
     assert f"- {RUN_ID}: client errors: DrainTimeout 4" in result.output
     assert (

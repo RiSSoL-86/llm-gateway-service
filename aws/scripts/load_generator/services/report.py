@@ -5,15 +5,21 @@ from typing import final, override
 from constants import (
     CLIENT_METRICS,
     CLIENT_PERCENTILES,
+    CLOCK_SLACK_SECONDS,
     CPU_METRIC,
-    CPU_NAMESPACE,
     CPU_STAT,
+    EC2_NAMESPACE,
     GATEWAY_CPU_PREFIX,
+    GATEWAY_NETWORK_IN_PREFIX,
+    GATEWAY_NETWORK_OUT_PREFIX,
     GATEWAY_QUERY,
     INSTANCE_ID_SUFFIX,
     METRIC_PERIOD_SECONDS,
     METRICS_SERVICE,
     MOCK_CPU,
+    NETWORK_IN_METRIC,
+    NETWORK_OUT_METRIC,
+    NETWORK_STAT,
     RUN_LOGS_SECONDS,
     RUN_QUERY,
 )
@@ -27,7 +33,7 @@ from schemas import RunReport
 
 @final
 class LoadReportService(BaseService):
-    """Collects one run from CloudWatch: load, answer times, errors, CPU."""
+    """Collects one run from CloudWatch: load, tokens, times, servers."""
 
     def __init__(
         self,
@@ -52,38 +58,45 @@ class LoadReportService(BaseService):
     @override
     def execute(self, run_id: str) -> RunReport:
         """Report the run, partial while its copies still run."""
-        started = parse_run_start(run_id=run_id)
-        now = datetime.now(tz=UTC)
-        latest_end = min(now, started + timedelta(seconds=RUN_LOGS_SECONDS))
+        # The run id is from the clock of the computer that started it
+        named = parse_run_start(run_id=run_id)
+        slack = timedelta(seconds=CLOCK_SLACK_SECONDS)
+        run_logs = timedelta(seconds=RUN_LOGS_SECONDS)
         run = parse_run_log(
             run_id=run_id,
             rows=self._logs_client.run_query(
                 log_group=self._lambda_log_group,
                 query=RUN_QUERY.format(run_id=run_id),
-                start=started,
-                end=latest_end,
+                start=named - slack,
+                end=named + run_logs + slack,
             ),
         )
         if run is None:
             raise RunNotFoundError(run_id=run_id)
 
+        # From here on the times are AWS's, from the copies' log lines
         all_finished = run.workers_finished == run.workers_started
-        end = run.finished if all_finished and run.finished else latest_end
+        end = (
+            run.finished
+            if all_finished and run.finished
+            else run.started + run_logs
+        )
         gateway = parse_gateway_stats(
             rows=self._logs_client.run_query(
                 log_group=self._gateway_log_group,
                 query=GATEWAY_QUERY,
-                start=started,
+                start=run.started,
                 end=end,
             )
         )
-        values = self._statistics(run_id=run_id, start=started, end=end)
-        gateway_cpu = [
-            value
-            for query_id, found in values.items()
-            if query_id.startswith(GATEWAY_CPU_PREFIX)
-            for value in found
-        ]
+        values = self._statistics(run_id=run_id, start=run.started, end=end)
+        gateway_cpu = self._gateway(values=values, prefix=GATEWAY_CPU_PREFIX)
+        network_in = self._gateway(
+            values=values, prefix=GATEWAY_NETWORK_IN_PREFIX
+        )
+        network_out = self._gateway(
+            values=values, prefix=GATEWAY_NETWORK_OUT_PREFIX
+        )
         return RunReport(
             run=run,
             ttft_p50_ms=self._first(values=values["ttft_p50"]),
@@ -92,13 +105,17 @@ class LoadReportService(BaseService):
             latency_p95_ms=self._first(values=values["latency_p95"]),
             gateway=gateway,
             gateway_cpu_max=max(gateway_cpu, default=None),
+            gateway_network_in_bytes=sum(network_in) if network_in else None,
+            gateway_network_out_bytes=(
+                sum(network_out) if network_out else None
+            ),
             mock_cpu_max=max(values.get(MOCK_CPU, []), default=None),
         )
 
     def _statistics(
         self, run_id: str, start: datetime, end: datetime
     ) -> dict[str, list[float]]:
-        """Client times and CPU of the servers, one period over the run."""
+        """Client times, CPU and traffic of the servers, one period."""
         load = {"Run": run_id, "service": METRICS_SERVICE}
         queries = [
             MetricQuery(
@@ -118,15 +135,39 @@ class LoadReportService(BaseService):
             ).items()
             if name.endswith(INSTANCE_ID_SUFFIX)
         ]
-        queries += [
-            self._cpu(query_id=f"{GATEWAY_CPU_PREFIX}{index}", instance_id=id_)
-            for index, id_ in enumerate(gateway_ids)
-        ]
+        for index, id_ in enumerate(gateway_ids):
+            queries += [
+                self._instance(
+                    query_id=f"{GATEWAY_CPU_PREFIX}{index}",
+                    instance_id=id_,
+                    name=CPU_METRIC,
+                    stat=CPU_STAT,
+                ),
+                self._instance(
+                    query_id=f"{GATEWAY_NETWORK_IN_PREFIX}{index}",
+                    instance_id=id_,
+                    name=NETWORK_IN_METRIC,
+                    stat=NETWORK_STAT,
+                ),
+                self._instance(
+                    query_id=f"{GATEWAY_NETWORK_OUT_PREFIX}{index}",
+                    instance_id=id_,
+                    name=NETWORK_OUT_METRIC,
+                    stat=NETWORK_STAT,
+                ),
+            ]
         mock_id = self._ssm_client.get_parameters_by_path(
             path=self._mock_path
         ).get(f"{self._mock_path}{INSTANCE_ID_SUFFIX}")
         if mock_id:
-            queries.append(self._cpu(query_id=MOCK_CPU, instance_id=mock_id))
+            queries.append(
+                self._instance(
+                    query_id=MOCK_CPU,
+                    instance_id=mock_id,
+                    name=CPU_METRIC,
+                    stat=CPU_STAT,
+                )
+            )
 
         # One period from a 5 minute mark, the whole run inside it
         period_start = datetime.fromtimestamp(
@@ -148,14 +189,25 @@ class LoadReportService(BaseService):
         )
 
     @staticmethod
-    def _cpu(query_id: str, instance_id: str) -> MetricQuery:
+    def _instance(
+        query_id: str, instance_id: str, name: str, stat: str
+    ) -> MetricQuery:
         return MetricQuery(
             id=query_id,
-            namespace=CPU_NAMESPACE,
-            name=CPU_METRIC,
+            namespace=EC2_NAMESPACE,
+            name=name,
             dimensions={"InstanceId": instance_id},
-            stat=CPU_STAT,
+            stat=stat,
         )
+
+    @staticmethod
+    def _gateway(values: dict[str, list[float]], prefix: str) -> list[float]:
+        return [
+            value
+            for query_id, found in values.items()
+            if query_id.startswith(prefix)
+            for value in found
+        ]
 
     @staticmethod
     def _first(values: list[float]) -> float | None:

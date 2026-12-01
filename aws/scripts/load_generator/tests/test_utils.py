@@ -28,11 +28,15 @@ def make_report() -> RunReport:
         gateway=GatewayStats(
             requests=0,
             not_ok={},
+            prompt_tokens=0,
+            completion_tokens=0,
             overhead_p50_ms=None,
             overhead_p95_ms=None,
             overhead_max_ms=None,
         ),
         gateway_cpu_max=None,
+        gateway_network_in_bytes=None,
+        gateway_network_out_bytes=None,
         mock_cpu_max=None,
     )
 
@@ -43,8 +47,8 @@ def test_missing_numbers_are_dashes_and_partial_runs_noted() -> None:
     lines = table.splitlines()
     assert lines[0].startswith("| Run | Clients |")
     assert lines[2] == (
-        f"| {RUN_ID} | 20 | no | 60 | 0 | 0.0 | 0.0% (0) "
-        "| - / - | - / - | - / - / - | - | - |"
+        f"| {RUN_ID} | 20 | no | 60 | 0 | 0.0 | 0.0% (0) | 0 / 0 | 0 "
+        "| - / - | - / - | - / - / - | - | - / - | - |"
     )
     assert lines[-1] == (
         f"- {RUN_ID}: 1 of 2 workers finished, the numbers are partial"

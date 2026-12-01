@@ -1,7 +1,7 @@
 from typing import TYPE_CHECKING, final
 
 from asgiref.sync import sync_to_async
-from django.db import transaction
+from django.db import connection, transaction
 
 from apps.api_keys.models import ApiKey
 from apps.api_keys.schemas import KeyUser
@@ -20,11 +20,21 @@ class ApiKeyRepository(BaseRepository[ApiKey, int]):
     @staticmethod
     async def find_active_user(key_hash: str) -> KeyUser | None:
         """Return the user of the key if the user is not blocked."""
-        found = await (
-            ApiKey.objects.filter(key_hash=key_hash, user__is_active=True)
-            .values_list("user_id", "user__is_load_test")
-            .afirst()
+        return await sync_to_async(func=ApiKeyRepository._find_active_user)(
+            key_hash=key_hash
         )
+
+    @staticmethod
+    def _find_active_user(key_hash: str) -> KeyUser | None:
+        try:
+            found = (
+                ApiKey.objects.filter(key_hash=key_hash, user__is_active=True)
+                .values_list("user_id", "user__is_load_test")
+                .first()
+            )
+        finally:
+            if not connection.in_atomic_block:
+                connection.close()
         if found is None:
             return None
         user_id, is_load_test = found
