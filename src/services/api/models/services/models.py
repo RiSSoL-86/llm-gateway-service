@@ -10,6 +10,8 @@ from services.proxy.services.proxy import ProxyService
 if TYPE_CHECKING:
     from django.http import HttpResponse, StreamingHttpResponse
 
+    from apps.api_keys.schemas import KeyUser
+
 
 @final
 class ModelsService(BaseService):
@@ -22,13 +24,14 @@ class ModelsService(BaseService):
     @override
     async def execute(
         self,
-        user_id: str,
+        key_user: KeyUser,
         query: str,
         headers: Mapping[str, str],
     ) -> HttpResponse | StreamingHttpResponse:
         """Ask OpenRouter for its models with the client's filters."""
         metrics = ProxyMetrics(
-            user_id=user_id,
+            user_id=key_user.user_id,
+            load_test=key_user.is_load_test,
             endpoint=MODELS_PATH,
             model=None,
             stream=False,

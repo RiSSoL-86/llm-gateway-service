@@ -36,6 +36,28 @@ def ssm_stub(monkeypatch: pytest.MonkeyPatch) -> Iterator[Stubber]:
 
 
 @pytest.fixture
+def logs_stub(monkeypatch: pytest.MonkeyPatch) -> Iterator[Stubber]:
+    """CloudWatch Logs, answering the responses a test queues up."""
+    boto3_client = boto3.client("logs")
+    monkeypatch.setattr(boto3, "client", lambda service: boto3_client)
+
+    with Stubber(boto3_client) as stubber:
+        yield stubber
+        stubber.assert_no_pending_responses()
+
+
+@pytest.fixture
+def cloudwatch_stub(monkeypatch: pytest.MonkeyPatch) -> Iterator[Stubber]:
+    """CloudWatch, answering the responses a test queues up."""
+    boto3_client = boto3.client("cloudwatch")
+    monkeypatch.setattr(boto3, "client", lambda service: boto3_client)
+
+    with Stubber(boto3_client) as stubber:
+        yield stubber
+        stubber.assert_no_pending_responses()
+
+
+@pytest.fixture
 def lambda_stub(monkeypatch: pytest.MonkeyPatch) -> Iterator[Stubber]:
     """Lambda, answering the responses a test queues up."""
     boto3_client = boto3.client("lambda")

@@ -1,12 +1,14 @@
 import logging
 from typing import final, override
 
+from pydantic import ValidationError
 from redis.exceptions import RedisError
 
 from apps.api_keys.cache import KeyCache
 from apps.api_keys.constants import KEY_PREFIX, MISS_MARK
 from apps.api_keys.hashing import KeyHasher
 from apps.api_keys.repository import ApiKeyRepository
+from apps.api_keys.schemas import KeyUser
 from apps.common.services.base import BaseService
 from services.gateway_key.constants import CACHE_UNAVAILABLE
 
@@ -22,18 +24,23 @@ class FindKeyUserService(BaseService):
         self.repository = ApiKeyRepository()
 
     @override
-    async def execute(self, key: str) -> str | None:
-        """Return the user id of the key, None if unknown or blocked."""
+    async def execute(self, key: str) -> KeyUser | None:
+        """Return the user of the key, None if unknown or blocked."""
         if not key.startswith(KEY_PREFIX):
             return None
         key_hash = KeyHasher.hash(key=key)
         cached = await self._cached(key_hash=key_hash)
+        if cached == MISS_MARK:
+            return None
         if cached is not None:
-            return None if cached == MISS_MARK else cached
-        found = await self.repository.find_active_user_id(key_hash=key_hash)
-        user_id = None if found is None else str(found)
-        await self._remember(key_hash=key_hash, user_id=user_id)
-        return user_id
+            try:
+                return KeyUser.model_validate_json(json_data=cached)
+            except ValidationError:
+                # A value of an older format is read again from the database
+                pass
+        key_user = await self.repository.find_active_user(key_hash=key_hash)
+        await self._remember(key_hash=key_hash, key_user=key_user)
+        return key_user
 
     @classmethod
     async def _cached(cls, key_hash: str) -> str | None:
@@ -44,9 +51,9 @@ class FindKeyUserService(BaseService):
             return None
 
     @classmethod
-    async def _remember(cls, key_hash: str, user_id: str | None) -> None:
+    async def _remember(cls, key_hash: str, key_user: KeyUser | None) -> None:
         try:
-            await KeyCache.remember(key_hash=key_hash, user_id=user_id)
+            await KeyCache.remember(key_hash=key_hash, key_user=key_user)
         except RedisError as error:
             cls._warn(error=error)
 

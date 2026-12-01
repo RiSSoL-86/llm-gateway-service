@@ -31,6 +31,24 @@ class LgsSsmClient(BaseClient):
 
         return response["Parameter"]["Value"]
 
+    def get_parameters_by_path(self, path: str) -> dict[str, str]:
+        """Every parameter under the path, by its full name."""
+        parameters: dict[str, str] = {}
+        paginator = self._client.get_paginator("get_parameters_by_path")
+        try:
+            for page in paginator.paginate(Path=path, Recursive=True):
+                parameters.update(
+                    {
+                        parameter["Name"]: parameter["Value"]
+                        for parameter in page["Parameters"]
+                    }
+                )
+        except BotoCoreError, ClientError:
+            self._logger.exception("SSM parameters read failed", path=path)
+            raise
+
+        return parameters
+
     def send_shell(
         self, instance_id: str, commands: list[str], timeout_seconds: int
     ) -> str:

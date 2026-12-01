@@ -19,6 +19,10 @@ class Config:
     servers: tuple[int, ...] = (1,)
     server_size: ec2.InstanceSize = ec2.InstanceSize.MICRO
     load_generator_keys_object: str = "keys.txt"
+    mock_open_router_size: ec2.InstanceSize = ec2.InstanceSize.SMALL
+    mock_open_router_port: int = 8080
+    mock_open_router_dir: str = "/opt/llm-gateway-service"
+    mock_open_router_compose: str = "aws/servers/mock_open_router/compose.yml"
 
     @property
     def deploy_subjects(self) -> list[str]:
@@ -32,8 +36,19 @@ class Config:
         ]
 
     @property
+    def repository_url(self) -> str:
+        return (
+            f"https://github.com/{self.github_owner}"
+            f"/{self.github_repository}.git"
+        )
+
+    @property
     def servers_prefix(self) -> str:
         return f"/{self.resource_prefix}/servers"
+
+    @property
+    def mock_open_router_prefix(self) -> str:
+        return f"/{self.resource_prefix}/mock-open-router"
 
     @property
     def layers_prefix(self) -> str:

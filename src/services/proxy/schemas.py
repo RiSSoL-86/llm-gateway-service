@@ -12,6 +12,8 @@ class ProxyMetrics(BaseModel):
     """Keep timings and tokens of one proxied request, times from `started`."""
 
     user_id: str
+    # A load test user: answered by the OpenRouter mock
+    load_test: bool = False
     # OpenRouter path, the same as ours after `/api/v1/`
     endpoint: str
     model: str | None

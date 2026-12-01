@@ -153,6 +153,7 @@ activemq-data/
 # Environments
 .env
 .envrc
+/mock.env
 .venv
 env/
 venv/

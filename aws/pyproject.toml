@@ -5,7 +5,7 @@ description = "AWS infrastructure of the LLM gateway service"
 requires-python = ">=3.14"
 dependencies = [
     "common-layer",
-    "boto3-stubs[lambda,s3,ssm]>=1.40.0",
+    "boto3-stubs[cloudwatch,lambda,logs,s3,ssm]>=1.40.0",
 ]
 
 [tool.uv.workspace]
@@ -13,6 +13,7 @@ members = [
     "cdk",
     "layers/common",
     "scripts",
+    "servers/mock_open_router",
 ]
 
 [tool.uv.sources]
@@ -44,6 +45,7 @@ src = [
     "services/load_generator",
     "scripts/load_generator",
     "scripts/load_users",
+    "servers/mock_open_router",
 ]
 
 [tool.ruff.lint]

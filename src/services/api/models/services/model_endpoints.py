@@ -11,6 +11,8 @@ from services.proxy.services.proxy import ProxyService
 if TYPE_CHECKING:
     from django.http import HttpResponse, StreamingHttpResponse
 
+    from apps.api_keys.schemas import KeyUser
+
 
 @final
 class ModelEndpointsService(BaseService):
@@ -23,7 +25,7 @@ class ModelEndpointsService(BaseService):
     @override
     async def execute(
         self,
-        user_id: str,
+        key_user: KeyUser,
         author: str,
         slug: str,
         query: str,
@@ -32,7 +34,8 @@ class ModelEndpointsService(BaseService):
         """Ask OpenRouter which providers serve the model, at what price."""
         model = f"{author}/{slug}"
         metrics = ProxyMetrics(
-            user_id=user_id,
+            user_id=key_user.user_id,
+            load_test=key_user.is_load_test,
             # The path template: one metric for all models
             endpoint=MODEL_ENDPOINTS_PATH,
             model=model,

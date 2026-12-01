@@ -4,26 +4,35 @@ import httpx
 from django.conf import settings
 
 from services.open_router.constants import KEEPALIVE_EXPIRY
+from services.open_router.enums import Upstream
 
 
 @final
 class OpenRouterClient:
-    """Hold the one HTTP client to OpenRouter the whole worker shares."""
+    """Hold one HTTP client per upstream the whole worker shares."""
 
-    _client: ClassVar[httpx.AsyncClient | None] = None
+    _clients: ClassVar[dict[Upstream, httpx.AsyncClient]] = {}
 
     @classmethod
-    def get(cls) -> httpx.AsyncClient:
-        """Return the shared client, built on the first call."""
-        if cls._client is None:
-            cls._client = cls._build()
-        return cls._client
+    def get(
+        cls, upstream: Upstream = Upstream.OPEN_ROUTER
+    ) -> httpx.AsyncClient:
+        """Return the shared client of the upstream, built on first call."""
+        client = cls._clients.get(upstream)
+        if client is None:
+            client = cls._clients[upstream] = cls._build(upstream=upstream)
+        return client
 
     @staticmethod
-    def _build() -> httpx.AsyncClient:
+    def _build(upstream: Upstream) -> httpx.AsyncClient:
         # The real key is added per request, not here
+        base_url: str = (
+            settings.MOCK_OPEN_ROUTER_BASE_URL
+            if upstream == Upstream.MOCK
+            else settings.OPENROUTER_BASE_URL  # type: ignore[misc]
+        )
         return httpx.AsyncClient(
-            base_url=settings.OPENROUTER_BASE_URL,  # type: ignore[misc]
+            base_url=base_url,
             timeout=httpx.Timeout(
                 connect=settings.UPSTREAM_CONNECT_TIMEOUT,  # type: ignore[misc]
                 read=settings.UPSTREAM_READ_TIMEOUT,  # type: ignore[misc]

@@ -7,8 +7,8 @@ from dmr.security.base import AsyncAuth
 from services.api.common.constants import (
     BEARER_SCHEME,
     INVALID_KEY,
+    KEY_USER_META,
     SECURITY_SCHEME_NAME,
-    USER_ID_META,
 )
 from services.gateway_key.services.find_user import FindKeyUserService
 
@@ -41,12 +41,12 @@ class GatewayKeyAuth(AsyncAuth):
         endpoint: Endpoint,
         controller: Controller[BaseSerializer],
     ) -> Self | None:
-        """Let the request in only with a known key, keep its user id."""
+        """Let the request in only with a known key, keep its user."""
         key = self.key_of(request=controller.request)
-        user_id = await FindKeyUserService().execute(key=key) if key else None
-        if user_id is None:
+        key_user = await FindKeyUserService().execute(key=key) if key else None
+        if key_user is None:
             raise NotAuthenticatedError(msg=INVALID_KEY)
-        controller.request.META[USER_ID_META] = user_id
+        controller.request.META[KEY_USER_META] = key_user
         return self
 
     @property

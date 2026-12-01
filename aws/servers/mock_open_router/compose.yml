@@ -1,0 +1,16 @@
+services:
+  mock-open-router:
+    build:
+      context: ../..
+      dockerfile: servers/mock_open_router/Dockerfile
+    network_mode: "host"
+    environment:
+      MOCK_FIRST_TOKEN_SECONDS: "1.0"
+      MOCK_TOKENS_PER_SECOND: "50"
+      MOCK_ANSWER_TOKENS: "200"
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

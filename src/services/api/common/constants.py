@@ -7,7 +7,7 @@ from services.open_router.schemas import ErrorResponse
 SECURITY_SCHEME_NAME = "GatewayKey"
 BEARER_SCHEME = "bearer"
 INVALID_KEY = "Invalid API key"
-USER_ID_META = "gateway.user_id"
+KEY_USER_META = "gateway.key_user"
 
 # Errors OpenRouter or the proxy answer on any endpoint, for the API docs
 UPSTREAM_ERROR_SPECS = tuple(
