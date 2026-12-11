@@ -11,8 +11,8 @@ class Config:
     resource_prefix: str = "llm-gateway-service"
     metrics_namespace: str = "LlmGatewayService"
     log_retention: logs.RetentionDays = logs.RetentionDays.ONE_MONTH
-    github_owner: str = "RiSSoL-86"
-    github_owner_id: int = 110422516
+    github_owner: str = "RND-GFG"
+    github_owner_id: int = 367396459
     github_repository: str = "llm-gateway-service"
     server_region: str = "us-east-1"
     server_image: str = "ami-09609e4587bf4f83e"
